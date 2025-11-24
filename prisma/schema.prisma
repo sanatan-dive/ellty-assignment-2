@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  
+  calculations Calculation[]
+  operations   Operation[]
+}
+
+model Calculation {
+  id          String   @id @default(cuid())
+  startNumber Float
+  userId      String
+  createdAt   DateTime @default(now())
+  
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operations Operation[]
+  
+  @@index([userId])
+}
+
+model Operation {
+  id             String      @id @default(cuid())
+  calculationId  String
+  parentId       String?
+  userId         String
+  operationType  String      // "add", "subtract", "multiply", "divide"
+  rightOperand   Float
+  result         Float
+  createdAt      DateTime    @default(now())
+  
+  calculation Calculation  @relation(fields: [calculationId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent      Operation?   @relation("OperationChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Operation[]  @relation("OperationChildren")
+  
+  @@index([calculationId])
+  @@index([parentId])
+  @@index([userId])
+}
